@@ -7,8 +7,8 @@ volatility is sold only inside defined-risk wings (never naked), max loss
 per underlying is capped near 3% of equity, and a condor is closed if spot
 breaches a short strike. Backtest (synthetic Black-Scholes on 721 days of
 BTC, IV = 1.15x trailing realized vol + 10pts, 5% spread haircut): weekly
-condor short +/-1.0 sigma, wings +/-1.8 sigma won in both halves
-(+10.2% / +6.3% at 2% weekly risk, 87% win rate, worst week -2.2%),
+condor short +/-0.8 sigma, wings +/-1.5 sigma won in both halves
+(+13.0% / +13.9% at 2% weekly risk, 82% win rate, worst week -1.9%),
 while a long ATM straddle lost in both halves. Points only, no copied code:
 variance risk premium harvesting, defined-risk spreads, de-risk when ahead.
 """
@@ -20,7 +20,7 @@ KEY = os.environ["PREDICTED_API_KEY"]
 COMMIT8 = os.environ["COMMIT8"]
 STATE = os.environ.get("STATE_FILE", "state-options.json")
 RISK_FRAC = 0.03          # max loss per underlying condor, fraction of equity
-SHORT_SIG, WING_SIG = 1.0, 1.8
+SHORT_SIG, WING_SIG = 0.8, 1.5  # best in synthetic backtest + live credit/width
 STEP = {"BTC": 0.01, "ETH": 0.1}
 
 def call(method, path, body=None):
@@ -93,12 +93,18 @@ def condor_legs(book, coin, now):
             continue
         dt = expiry_dt(exp)
         hours = (dt - now).total_seconds() / 3600
-        if 36 <= hours <= 240:
+        if 48 <= hours <= 240:
             cands.setdefault(exp, []).append((name, k, cp, it))
     if not cands:
         return None
-    exp = min(cands, key=lambda e: expiry_dt(e))
-    rows = cands[exp]
+    best = None
+    for exp_try in cands:
+        got = _legs_for_expiry(cands[exp_try], exp_try, now)
+        if got and (best is None or got[1] / got[2] > best[1] / best[2]):
+            best = got
+    return best
+
+def _legs_for_expiry(rows, exp, now):
     spot = rows[0][3].get("underlying_price") or 0
     if not spot:
         return None

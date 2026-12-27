@@ -8,7 +8,7 @@ Live options paper-trading bot for the make.fun bounty
 [Race a live US stocks and crypto options bot on predicted.gg for a week](https://make.fun/bounty/predicted-options-all-week-01).
 
 Strategy: defined-risk iron condors on Deribit BTC/ETH USDC options
-(short +/-1.0 sigma, wings +/-1.8 sigma, max loss capped near 3% of
+(short +/-0.8 sigma, wings +/-1.5 sigma, max loss capped near 3% of
 equity per underlying, closed on a short-strike breach) plus a small SPY
 debit call spread in the NYSE session. Never naked short volatility.
 Scored by MPPM (gamma=10), which punishes down days far more than it
