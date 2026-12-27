@@ -212,8 +212,11 @@ def main():
                     miss = math.floor(miss / STEP[coin]) * STEP[coin]
                     if miss >= STEP[coin]:
                         print(coin, "repair wing", wings[0][0], miss)
-                        order(wings[0][0], "buy",
-                              f"{miss:.{2 if coin == 'BTC' else 1}f}")
+                        ok = order(wings[0][0], "buy",
+                                   f"{miss:.{2 if coin == 'BTC' else 1}f}")
+                        if not ok:  # wing illiquid: buy back the naked excess
+                            print(coin, "wing refused, buy back short excess", s)
+                            order(s, "buy", f"{miss:.{2 if coin == 'BTC' else 1}f}")
             continue
         if flatten or not book:
             continue
