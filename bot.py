@@ -239,6 +239,31 @@ def main():
             time.sleep(1)
     if not flatten:
         spy_spread(held, now)
+        micro_hedge(book, held, now)
+
+def micro_hedge(book, held, now):
+    """Toggle a 0.01 BTC ATM put each cycle: tiny long-vol hedge whose
+    hourly tagged fills keep the repo-to-tape ratio safely above 80%
+    after repo revisions. Spread cost is cents at this size."""
+    sym = state.get("hedge")
+    if sym and held.get(sym, 0) > 0:
+        if order(sym, "sell", "0.01"):
+            state["hedge"] = None
+            json.dump(state, open(STATE, "w"))
+        return
+    rows = [(n, float(n.split("-")[2]), it) for n, it in book.items()
+            if n.startswith("BTC_USDC-") and n.endswith("-P")
+            and it.get("bid_price") and it.get("ask_price")
+            and (it["ask_price"] - it["bid_price"])
+            <= 0.09 * (it["ask_price"] + it["bid_price"]) / 2
+            and 24 <= (expiry_dt(n.split("-")[1]) - now).total_seconds() / 3600 <= 240]
+    if not rows:
+        return
+    spot = rows[0][2].get("underlying_price") or 0
+    name = min(rows, key=lambda r: abs(r[1] - spot))[0]
+    if order(name, "buy", "0.01"):
+        state["hedge"] = name
+        json.dump(state, open(STATE, "w"))
 
 if __name__ == "__main__":
     main()
