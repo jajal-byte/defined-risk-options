@@ -119,7 +119,10 @@ def _legs_for_expiry(rows, exp, now):
     picked = {}
     for label, tgt in targets.items():
         cp = label[0]
-        pool = [r for r in rows if r[2] == cp and r[3].get("bid_price") and r[3].get("ask_price")]
+        # venue refuses fills when spread > 10% of mid: only liquid legs
+        pool = [r for r in rows if r[2] == cp and r[3].get("bid_price") and r[3].get("ask_price")
+                and (r[3]["ask_price"] - r[3]["bid_price"])
+                <= 0.09 * (r[3]["ask_price"] + r[3]["bid_price"]) / 2]
         if not pool:
             return None
         picked[label] = min(pool, key=lambda r: abs(r[1] - tgt))
