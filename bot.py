@@ -198,6 +198,22 @@ def main():
             continue
         if mine:
             print(coin, "condor held, spot", spot)
+            # repair partial wing fills: wing qty must cover short qty
+            for s, q in mine.items():
+                if q >= 0:
+                    continue
+                _, exp, k, cp = parse(s)
+                wings = [(ws, wq) for ws, wq in mine.items()
+                         if parse(ws)[1] == exp and parse(ws)[3] == cp and wq > 0
+                         and (parse(ws)[2] < k if cp == "P" else parse(ws)[2] > k)]
+                covered = sum(wq for _, wq in wings)
+                if wings and covered < abs(q) - 1e-9:
+                    miss = abs(q) - covered
+                    miss = math.floor(miss / STEP[coin]) * STEP[coin]
+                    if miss >= STEP[coin]:
+                        print(coin, "repair wing", wings[0][0], miss)
+                        order(wings[0][0], "buy",
+                              f"{miss:.{2 if coin == 'BTC' else 1}f}")
             continue
         if flatten or not book:
             continue
